@@ -1,2 +1,37 @@
 // TODO: write the schema and model for Restaurant.
 // See Part 2 (Data models) on the assignment page.
+import mongoose from 'mongggose';
+
+const restaurantSchema = new mongoose.Schema({
+    name: {
+        type: String,
+        required: [true, 'Name is required'],
+        trim: true,
+        minlength: 2,
+    },
+    category: {
+        type: String,
+        required: true,
+        enum: ['khmer', 'chinese', 'fast-food', 'drinks', 'other'],
+    },
+    address: {
+        type: String,
+        required: true,
+    },
+    phone: {
+        type: String,
+    },
+    rating: {
+        type: Number,
+        min: 0,
+        max: 5,
+    },
+    isOpen: {
+        type: Boolean,
+        default: true,
+    }
+}, {
+    timestamps: true
+})
+
+export const restaurantModel = mongoose.model('restaurants', restaurantSchema);
