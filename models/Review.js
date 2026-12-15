@@ -3,9 +3,9 @@
 import mongoose from 'mongoose';
 
 const reviewSchema = new mongoose.Schema({
-    restaurant: {
+    restaurantID: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'restaurants',
+        ref: 'Restaurant',
         required: true,
     },
     customerName: {
@@ -26,4 +26,4 @@ const reviewSchema = new mongoose.Schema({
     timestamps: true
 })
 
-export const reviewModel = mongoose.model('reviews', reviewSchema)
+export const reviewModel = mongoose.model('Review', reviewSchema)

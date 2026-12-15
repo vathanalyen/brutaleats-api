@@ -1,6 +1,7 @@
 // TODO: write the schema and model for Restaurant.
 // See Part 2 (Data models) on the assignment page.
-import mongoose from 'mongggose';
+import mongoose from 'mongoose';
+import mongoosePaginate from 'mongoose-paginate-v2';
 
 const restaurantSchema = new mongoose.Schema({
     name: {
@@ -34,4 +35,6 @@ const restaurantSchema = new mongoose.Schema({
     timestamps: true
 })
 
-export const restaurantModel = mongoose.model('restaurants', restaurantSchema);
+restaurantSchema.plugin(mongoosePaginate);
+
+export const restaurantModel = mongoose.model('Restaurant', restaurantSchema);

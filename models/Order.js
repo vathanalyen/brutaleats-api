@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 
 // 1. Embedded OrderItem schema (no _id)
 const orderItemSchema = new mongoose.Schema({
-    menuItem: {
+    menuItemID: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'MenuItems',
         required: true,
@@ -40,14 +40,14 @@ const orderSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
-    restaurant: {
+    restaurantID: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'restaurants',
+        ref: 'Restaurant',
         required: true,
     },
-    driver: {
+    driverID: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'drivers'
+        ref: 'Driver'
     },
     itmes: {
         type: [orderItemSchema],
@@ -70,4 +70,4 @@ const orderSchema = new mongoose.Schema({
     timestamps: true
 })
 
-export const orderModel = mongoose.model('orders', orderSchema)
+export const orderModel = mongoose.model('Order', orderSchema)

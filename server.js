@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
+import restaurantRouter from './routes/restaurantRoutes.js'
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -15,6 +16,8 @@ app.use(express.json());
 app.get('/api/health', (req, res) => {
   res.json({ success: true, data: 'API is running' });
 });
+
+app.use('/api/restaurants', restaurantRouter)
 
 // TODO: import your routers from ./routes and use them here
 // TODO: add the "Route not found" handler

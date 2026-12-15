@@ -26,4 +26,4 @@ const driverSchema = mongoose.Schema({
     timestamps: true
 })
 
-export const driverModel = mongoose.model('drivers', driverSchema)
+export const driverModel = mongoose.model('Driver', driverSchema)
