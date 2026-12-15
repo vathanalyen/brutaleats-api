@@ -1,4 +1,5 @@
 // TODO: write the controller functions. See Part 4, endpoints 1-5.
+import mongoose from 'mongoose';
 import { restaurantModel } from '../models/Restaurant.js';
 
 // ---------- Restaurant ----------
@@ -85,19 +86,38 @@ export const getAllRestaurants = async (req, res) => {
     });
 };
 
-
-
-
-
-
-
-
-
-
 export const getRestaurantByID = async (req, res) => {
-    const restaurant = await requireRestaurant(req, res)
-    if (!restaurant) return res.status(200).json(restaurant)
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid restaurant ID',
+        })
+    }
+
+    const restaurant = await restaurantModel.findById(id)
+
+    if (!restaurant) {
+        return res.status(404).json({
+            success: false,
+            error: 'Restaurant not found',
+        });
+    }
+
+    res.status(200).json({
+        success: true,
+        data: restaurant,
+    })
 }
+
+
+
+
+
+
+
+
 
 export const createRestaurant = async (req, res) => {
     const { name, category, address, phone, rating, isOpen } = req.body ?? {}
