@@ -111,24 +111,41 @@ export const getRestaurantByID = async (req, res) => {
     })
 }
 
-
-
-
-
-
-
-
-
 export const createRestaurant = async (req, res) => {
-    const { name, category, address, phone, rating, isOpen } = req.body ?? {}
+    const { name, category, address, phone, isOpen } = req.body ?? {};
 
-    if (!name || !category || !address === undefined) {
-        return res.status(400).json({ error: 'name, category and address are required' })
+    if (!name || !category || !address) {
+        return res.status(400).json({
+            success: false,
+            error: 'name, category, and address are required'
+        })
     }
-    if (!category || !['khmer', 'chinese', 'fast-food', 'drinks', 'other'].includes(category)) {
-        return res.status(400).json({error: 'category must be one of khmer, chinese, fast-food, drinks, other'})
+    if (!VALID_CATEGORIES.includes(category)) {
+        return res.status(400).json({
+            success: false,
+            error: `Invalid category. Must be one of: ${VALID_CATEGORIES.join(', ')}`,
+        });
     }
+
+    const restaurant = await restaurantModel.create({
+        name,
+        category,
+        address,
+        phone,
+        isOpen,
+    });
+
+    res.status(201).json({
+        success: true,
+        data: restaurant,
+    })
 }
+
+
+
+
+
+
 
 export const updateRestaurant = async (req, res) => {
     const restaurant = await requireRestaurant(req, res)
