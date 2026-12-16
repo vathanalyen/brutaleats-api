@@ -1,6 +1,9 @@
 // TODO: write the controller functions. See Part 4, endpoints 1-5.
 import mongoose from 'mongoose';
 import { restaurantModel } from '../models/Restaurant.js';
+import { menuItemModel } from '../models/MenuItem.js'
+import { orderModel } from '../models/Order.js';
+import { reviewModel } from '../models/Review.js';
 
 // ---------- Restaurant ----------
 
@@ -183,24 +186,53 @@ export const updateRestaurant = async (req, res) => {
     })
 }
 
-
-
-
-
-
-
-
 export const deleteRestaurant = async (req, res) => {
-    const restaurant = await requireRestaurant(req, res)
-    if (!restaurant) return
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid restaurant ID',
+        })
+    }
+
+    const restaurant = await restaurantModel.findById(id);
+
+    if (!restaurant) {
+        return res.status(404).json({
+            success: false,
+            error: 'Restaurant not found',
+        });
+    }
 
     await Promise.all([
         menuItemModel.deleteMany({ restaurantID: restaurant._id }),
         orderModel.deleteMany({ restaurantID: restaurant._id }),
         reviewModel.deleteMany({ restaurantID: restaurant._id }),
         restaurant.deleteOne(),
-    ])
+    ]);
 
-    res.status(204).send
+    res.status(204).send();
 }
+
+
+
+
+
+
+
+
+// export const deleteRestaurant = async (req, res) => {
+//     const restaurant = await requireRestaurant(req, res)
+//     if (!restaurant) return
+
+//     await Promise.all([
+//         menuItemModel.deleteMany({ restaurantID: restaurant._id }),
+//         orderModel.deleteMany({ restaurantID: restaurant._id }),
+//         reviewModel.deleteMany({ restaurantID: restaurant._id }),
+//         restaurant.deleteOne(),
+//     ])
+
+//     res.status(204).send
+// }
 

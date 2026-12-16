@@ -2,7 +2,7 @@
 import express from 'express'
 import {
     // getAllRestaurants, getRestaurantByID, createRestaurant, updateRestaurant, deleteRestaurant,
-    getAllRestaurants, getRestaurantByID, createRestaurant, updateRestaurant,
+    getAllRestaurants, getRestaurantByID, createRestaurant, updateRestaurant, deleteRestaurant,
 } from '../controllers/restaurantController.js'
 
 const restaurantRouter = express.Router()
@@ -14,6 +14,6 @@ restaurantRouter.get('/', getAllRestaurants)
 restaurantRouter.get('/:id', getRestaurantByID)
 restaurantRouter.post('/', createRestaurant)
 restaurantRouter.put('/:id', updateRestaurant)
-// restaurantRouter.delete('/:id', deleteRestaurant)
+restaurantRouter.delete('/:id', deleteRestaurant)
 
 export default restaurantRouter
