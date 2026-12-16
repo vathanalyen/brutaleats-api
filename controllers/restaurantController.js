@@ -141,32 +141,54 @@ export const createRestaurant = async (req, res) => {
     })
 }
 
-
-
-
-
-
-
 export const updateRestaurant = async (req, res) => {
-    const restaurant = await requireRestaurant(req, res)
-    if (!restaurant) return
+    const { id } = req.params;
 
-    const { name, category, address, phone, rating, isOpen } = req.body ?? {}
-
-    if (!category || !['khmer', 'chinese', 'fast-food', 'drinks', 'other'].includes(category)) {
-        return res.status(400).json({error: 'category must be one of khmer, chinese, fast-food, drinks, other'})
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid restaurant ID',
+        })
     }
 
-    if (name !== undefined) restaurant.name = name
-    if (category !== undefined) restaurant.category = category
-    if (address !== undefined) restaurant.address = address
-    if (phone !== undefined) restaurant.phone = phone
-    if (rating !== undefined) restaurant.rating = rating
-    if (isOpen !== undefined) restaurant.isOpen = isOpen
+    const restaurant = await restaurantModel.findById(id);
 
-    await restaurant.save()
-    res.status(200).json(restaurant)
+    if (!restaurant) {
+        return res.status(404).json({
+            success: false,
+            error: 'Restaurant not found',
+        });
+    }
+
+    const { name, category, address, phone, isOpen } = req.body ?? {};
+
+    if (category !== undefined && !VALID_CATEGORIES.includes(category)) {
+        return res.status(400).json({
+            success: false,
+            error: `Invalid category. Must be one of: ${VALID_CATEGORIES.join(', ')}`,
+        });
+    }
+
+    if (name !== undefined) restaurant.name = name;
+    if (category !== undefined) restaurant.category = category;
+    if (address !== undefined) restaurant.address = address;
+    if (phone !== undefined) restaurant.phone = phone;
+    if (isOpen !== undefined) restaurant.isOpen = isOpen;
+
+    await restaurant.save();
+
+    res.status(200).json({
+        success: true,
+        data: restaurant,
+    })
 }
+
+
+
+
+
+
+
 
 export const deleteRestaurant = async (req, res) => {
     const restaurant = await requireRestaurant(req, res)
