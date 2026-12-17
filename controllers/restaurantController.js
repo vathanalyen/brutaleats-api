@@ -206,9 +206,9 @@ export const deleteRestaurant = async (req, res) => {
     }
 
     await Promise.all([
-        menuItemModel.deleteMany({ restaurantID: restaurant._id }),
-        orderModel.deleteMany({ restaurantID: restaurant._id }),
-        reviewModel.deleteMany({ restaurantID: restaurant._id }),
+        menuItemModel.deleteMany({ restaurant: restaurant._id }),
+        orderModel.deleteMany({ restaurant: restaurant._id }),
+        reviewModel.deleteMany({ restaurant: restaurant._id }),
         restaurant.deleteOne(),
     ]);
 
