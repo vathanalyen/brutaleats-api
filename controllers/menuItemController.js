@@ -121,7 +121,30 @@ export const getAllMenuItems = async (req, res) => {
     });
 };
 
+export const getMenuItemByID = async (req, res) => {
+    const { id } = req.params;
 
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid menu item ID',
+        });
+    }
+
+    const menuItem = await menuItemModel.findById(id).populate('restaurant');
+
+    if (!menuItem) {
+        return res.status(404).json({
+            success: false,
+            error: 'Menu Item not found',
+        });
+    }
+
+    res.status(200).json({
+        success: true,
+        data: menuItem,
+    });
+}
 
 
 
