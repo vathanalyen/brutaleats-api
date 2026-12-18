@@ -1,6 +1,7 @@
 // TODO: write the controller functions. See Part 5, endpoints 6-10.
 import mongoose from 'mongoose'
 import { menuItemModel } from '../models/MenuItem.js';
+import { restaurantModel } from '../models/Restaurant.js';
 
 // ---------- MenuItem ----------
 
@@ -144,7 +145,61 @@ export const getMenuItemByID = async (req, res) => {
         success: true,
         data: menuItem,
     });
-}
+};
+
+export const createMenuItem = async (req, res) => {
+    const { name, description, price, restaurant, isAvailable } = req.body ?? {};
+
+    if (!name || price === undefined || !restaurant) {
+        return res.status(400).json({
+            success: false,
+            error: 'name, price, and restaurant are required',
+        });
+    }
+
+    if (typeof price !== 'number' || Number.isNaN(price) || price < 0.5) {
+        return res.status(400).json({
+            success: false,
+            error: 'Price must be a number of at least 0.5',
+        });
+    }
+
+    if (!mongoose.isValidObjectId(restaurant)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid restaurant ID',
+        });
+    }
+
+    const existingRestaurant = await restaurantModel.findById(restaurant);
+
+    if (!existingRestaurant) {
+        return res.status(404).json({
+            success: false,
+            error: 'Restaurant not found',
+        });
+    }
+
+    if (isAvailable !== undefined && typeof isAvailable !== 'boolean') {
+        return res.status(400).json({
+            success: false,
+            error: 'isAvailable must be a boolean',
+        });
+    }
+
+    const menuItem = await menuItemModel.create({
+        name,
+        description,
+        price,
+        restaurant,
+        isAvailable,
+    });
+
+    res.status(201).json({
+        success: true,
+        data: menuItem,
+    });
+};
 
 
 

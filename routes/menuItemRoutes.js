@@ -1,13 +1,15 @@
 // TODO: create the router. See Part 5, endpoints 6-10.
-import express from 'express'
+import express from 'express';
 import {
     getAllMenuItems,
     getMenuItemByID,
-} from '../controllers/menuItemController.js'
+    createMenuItem,
+} from '../controllers/menuItemController.js';
 
-const menuItemRouter = express.Router()
+const menuItemRouter = express.Router();
 
-menuItemRouter.get('/', getAllMenuItems)
-menuItemRouter.get('/:id', getMenuItemByID)
+menuItemRouter.get('/', getAllMenuItems);
+menuItemRouter.get('/:id', getMenuItemByID);
+menuItemRouter.post('/', createMenuItem);
 
-export default menuItemRouter
+export default menuItemRouter;
