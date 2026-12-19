@@ -201,6 +201,63 @@ export const createMenuItem = async (req, res) => {
     });
 };
 
+export const updateMenuItem = async (req, res) => {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid menu item ID',
+        });
+    }
+
+    const body = req.body ?? {};
+
+    if (body.restaurant !== undefined) {
+        return res.status(400).json({
+            success: false,
+            error: 'Cannot change the restaurant of a menu item',
+        });
+    }
+
+    const allowedFields = ['name', 'description', 'price', 'isAvailable'];
+    const updates = {};
+
+    for (const field of allowedFields) {
+        if (body[field] !== undefined) {
+            updates[field] = body[field];
+        }
+    }
+
+    try {
+        const updatedItem = await menuItemModel.findByIdAndUpdate(
+            id,
+            updates,
+            { new: true, runValidators: true }
+        );
+
+        if (!updatedItem) {
+            return res.status(404).json({
+                success: false,
+                error: 'Menu item not found',
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            data: updatedItem,
+        });
+    } catch (error) {
+        if (error.name === 'ValidationError' || error.name === 'CastError') {
+            return res.status(400).json({
+                success: false,
+                error: error.message,
+            });
+        }
+        throw error;
+    }
+};
+
 
 
 
