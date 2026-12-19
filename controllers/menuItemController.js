@@ -258,6 +258,31 @@ export const updateMenuItem = async (req, res) => {
     }
 };
 
+export const deleteMenuItem = async (req, res) => {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid id',
+        });
+    }
+
+    const deletedItem = await menuItemModel.findByIdAndDelete(id);
+
+    if (!deletedItem) {
+        return res.status(404).json({
+            success: false,
+            error: 'Menu item not found',
+        });
+    }
+
+    res.status(200).json({
+        success: true,
+        message: 'Menu item deleted',
+    });
+};
+
 
 
 

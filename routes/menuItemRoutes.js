@@ -5,6 +5,7 @@ import {
     getMenuItemByID,
     createMenuItem,
     updateMenuItem,
+    deleteMenuItem,
 } from '../controllers/menuItemController.js';
 
 const menuItemRouter = express.Router();
@@ -13,5 +14,6 @@ menuItemRouter.get('/', getAllMenuItems);
 menuItemRouter.get('/:id', getMenuItemByID);
 menuItemRouter.post('/', createMenuItem);
 menuItemRouter.patch('/:id', updateMenuItem);
+menuItemRouter.delete('/:id', deleteMenuItem);
 
 export default menuItemRouter;
