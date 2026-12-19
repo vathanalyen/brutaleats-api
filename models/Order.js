@@ -4,9 +4,9 @@ import mongoose from 'mongoose';
 
 // 1. Embedded OrderItem schema (no _id)
 const orderItemSchema = new mongoose.Schema({
-    menuItemID: {
+    menuItem: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'MenuItems',
+        ref: 'MenuItem',
         required: true,
     },
     name: {
@@ -23,9 +23,9 @@ const orderItemSchema = new mongoose.Schema({
         min: [1, 'Quantity must be at least 1'],
         validate: {
             validator: Number.isInteger,
-            message: 'Quantity must be a whole number'
-        }
-    }
+            message: 'Quantity must be a whole number',
+        },
+    },
 }, {
     _id: false // Matches "embedded, no _id"
 })
@@ -40,22 +40,22 @@ const orderSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
-    restaurantID: {
+    restaurant: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Restaurant',
         required: true,
     },
-    driverID: {
+    driver: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'Driver'
+        ref: 'Driver',
     },
-    itmes: {
+    items: {
         type: [orderItemSchema],
         required: [true, 'Order needs at least one item'],
         validate: {
             validator: (arr) => Array.isArray(arr) && arr.length > 0,
-            message: 'Order needs at least one item'
-        }
+            message: 'Order needs at least one item',
+        },
     },
     total: {
         type: Number,
@@ -65,9 +65,9 @@ const orderSchema = new mongoose.Schema({
         type: String,
         enum: ['pending', 'preparing', 'delivered', 'cancelled'],
         default: 'pending',
-    }
+    },
 }, {
-    timestamps: true
-})
+    timestamps: true,
+});
 
-export const orderModel = mongoose.model('Order', orderSchema)
+export const orderModel = mongoose.model('Order', orderSchema);
