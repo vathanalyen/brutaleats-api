@@ -2,10 +2,14 @@
 import express from 'express';
 import {
     createOrder,
+    getAllOrders,
+    getOrderByID,
 } from '../controllers/orderController.js';
 
 const orderRouter = express.Router();
 
 orderRouter.post('/', createOrder);
+orderRouter.get('/', getAllOrders);
+orderRouter.get('/:id', getOrderByID);
 
 export default orderRouter;

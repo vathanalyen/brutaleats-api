@@ -1,5 +1,5 @@
 // TODO: write the controller functions. See Part 6, endpoints 11-15.
-import mongoose from 'mongoose';
+import mongoose, { syncIndexes } from 'mongoose';
 import { orderModel } from '../models/Order.js';
 import { restaurantModel } from '../models/Restaurant.js';
 import { menuItemModel } from '../models/MenuItem.js';
@@ -109,6 +109,120 @@ export const createOrder = async (req, res) => {
     });
 
     res.status(201).json({
+        success: true,
+        data: order,
+    });
+};
+
+export const getAllOrders = async (req, res) => {
+    const { status, customerPhone, restaurant, page = '1', limit = '10' } = req.query;
+
+    const filter = {};
+
+    const validStatuses = ['pending', 'preparing', 'delivered', 'cancelled'];
+    if (status !== undefined) {
+        if (!validStatuses.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                error: 'Invalid status',
+            });
+        }
+        filter.status = status;
+    }
+
+    if (customerPhone !== undefined) {
+        filter.customerPhone = customerPhone;
+    }
+
+    if (restaurant !== undefined) {
+        if (!mongoose.isValidObjectId(restaurant)) {
+            return res.status(400).json({
+                success: false,
+                error: 'Invalid restaurant ID',
+            });
+        }
+        filter.restaurant = restaurant;
+    }
+
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+
+    if (!Number.isInteger(pageNum) || pageNum < 1) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid page number',
+        });
+    }
+
+    if (!Number.isInteger(limitNum) || limitNum < 1 || limitNum > 100) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid limit number',
+        });
+    }
+
+    const skip = (pageNum - 1) * limitNum;
+
+    let query = orderModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNum)
+        .populate('restaurant', 'name phone');
+
+    if (mongoose.models.Driver) {
+        query = query.populate('driver', 'name phone');
+    }
+
+    const [orders, total] = await Promise.all([
+        query,
+        orderModel.countDocuments(filter),
+    ]);
+
+    const totalPages = Math.ceil(total / limitNum);
+
+    res.status(200).json({
+        success: true,
+        data: orders,
+        pagination: {
+            page: pageNum,
+            limit: limitNum,
+            total,
+            totalPages,
+            hasNextPage: pageNum < totalPages,
+            hasPrevPage: pageNum > 1,
+        },
+    });
+};
+
+export const getOrderByID = async (req, res) => {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid id',
+        });
+    }
+
+    let query = orderModel
+        .findById(id)
+        .populate('restaurant', 'name phone');
+
+    if (mongoose.models.Driver) {
+        query = query.populate('driver', 'name phone');
+    }
+
+    const order = await query;
+
+    if (!order) {
+        return res.status(404).json({
+            success: false,
+            error: 'Order not found',
+        });
+    }
+
+    res.status(200).json({
         success: true,
         data: order,
     });
