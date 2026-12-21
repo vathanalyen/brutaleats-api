@@ -227,3 +227,60 @@ export const getOrderByID = async (req, res) => {
         data: order,
     });
 };
+
+export const updateOrderStatus = async (req, res) => {
+    const { id } = req.params;
+    const { status } = req.body ?? {};
+
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid id',
+        });
+    }
+
+    const validStatuses = ['pending', 'preparing', 'delivered', 'cancelled'];
+    if (!status || !validStatuses.includes(status)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid status',
+        });
+    }
+
+    const order = await orderModel.findById(id);
+
+    if (!order) {
+        return res.status(404).json({
+            success: false,
+            error: 'Order not found',
+        });
+    }
+
+    const allowedTransitions = {
+        pending: ['preparing', 'cancelled'],
+        preparing: ['delivered', 'cancelled'],
+        delivered: [],
+        cancelled: [],
+    };
+
+    if (!allowedTransitions[order.status].includes(status)) {
+        return res.status(400).json({
+            success: false,
+            error: `Cannot change status from ${order.status} to ${status}`,
+        });
+    }
+
+    order.status = status;
+    await order.save();
+
+    if ((status === 'delivered' || status === 'cancelled') && order.driver && mongoose.models.Driver) {
+        await mongoose.models.Driver.findByIdAndUpdate(order.driver, {
+            isAvailable: true,
+        });
+    }
+
+    res.status(200).json({
+        success: true,
+        data: order,
+    });
+}
