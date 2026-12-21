@@ -5,6 +5,7 @@ import {
     getAllOrders,
     getOrderByID,
     updateOrderStatus,
+    deleteOrder,
 } from '../controllers/orderController.js';
 
 const orderRouter = express.Router();
@@ -13,5 +14,6 @@ orderRouter.post('/', createOrder);
 orderRouter.get('/', getAllOrders);
 orderRouter.get('/:id', getOrderByID);
 orderRouter.patch('/:id/status', updateOrderStatus);
+orderRouter.delete('/:id', deleteOrder);
 
 export default orderRouter;

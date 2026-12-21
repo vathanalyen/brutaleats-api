@@ -284,3 +284,40 @@ export const updateOrderStatus = async (req, res) => {
         data: order,
     });
 }
+
+export const deleteOrder = async (req, res) => {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid id',
+        });
+    }
+
+    const order = await orderModel.findById(id);
+
+    if (!order) {
+        return res.status(404).json({
+            success: false,
+            error: 'Order not found',
+        });
+    }
+
+    if (order.status !== 'pending' && order.status !== 'cancelled') {
+        return res.status(400).json({
+            success: false,
+            error: 'Only pending or cancelled orders can be deleted',
+        });
+    }
+
+    if (order.status === 'pending' && order.driver && mongoose.models.Driver) {
+        await mongoose.models.Driver.findByIdAndUpdate(order.driver, {
+            isAvailable: true,
+        });
+    }
+
+    await order.deleteOne();
+
+    res.status(204).send();
+};
