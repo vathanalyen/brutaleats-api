@@ -18,6 +18,7 @@ const reviewSchema = new mongoose.Schema({
         min: [1, 'Rating must be from 1 to 5'],
         max: [5, 'Rating must be from 1 to 5'],
         required: true,
+        validate: { validator: Number.isInteger, message: 'Rating must be from 1 to 5'},
     },
     comment: {
         type: String,
