@@ -161,36 +161,28 @@ export const getAllOrders = async (req, res) => {
         });
     }
 
-    const skip = (pageNum - 1) * limitNum;
-
-    let query = orderModel
-        .find(filter)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limitNum)
-        .populate('restaurant', 'name phone');
-
+    const populate = [{ path: 'restaurant', select: 'name phone' }];
     if (mongoose.models.Driver) {
-        query = query.populate('driver', 'name phone');
+        populate.push({ path: 'driver', select: 'name phone' });
     }
 
-    const [orders, total] = await Promise.all([
-        query,
-        orderModel.countDocuments(filter),
-    ]);
-
-    const totalPages = Math.ceil(total / limitNum);
+    const result = await orderModel.paginate(filter, {
+        page: pageNum,
+        limit: limitNum,
+        sort: { createdAt: -1 },
+        populate,
+    });
 
     res.status(200).json({
         success: true,
-        data: orders,
+        data: result.docs,
         pagination: {
-            page: pageNum,
-            limit: limitNum,
-            total,
-            totalPages,
-            hasNextPage: pageNum < totalPages,
-            hasPrevPage: pageNum > 1,
+            page: result.page,
+            limit: result.limit,
+            total: result.totalDocs,
+            totalPages: result.totalPages,
+            hasNextPage: result.hasNextPage,
+            hasPrevPage: result.hasPrevPage,
         },
     });
 };
