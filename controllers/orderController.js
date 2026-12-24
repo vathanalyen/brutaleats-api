@@ -3,6 +3,8 @@ import mongoose, { syncIndexes } from 'mongoose';
 import { orderModel } from '../models/Order.js';
 import { restaurantModel } from '../models/Restaurant.js';
 import { menuItemModel } from '../models/MenuItem.js';
+import { matchedData } from 'express-validator';
+import { driverModel } from '../models/Driver.js';
 
 export const createOrder = async (req, res) => {
     const { customerName, customerPhone, restaurant, items } = req.body ?? {};
@@ -312,4 +314,62 @@ export const deleteOrder = async (req, res) => {
     await order.deleteOne();
 
     res.status(204).send();
+};
+
+
+export const assignDriver = async (req, res) => {
+    const { id } = req.params;
+    const { driver: driverId } = matchedData(req, { locations: ['body'] });
+
+    const order = await orderModel.findById(id);
+
+    if (!order) {
+        return res.status(404).json({
+            success: false,
+            error: 'Order not found',
+        });
+    }
+
+    if (!['pending', 'preparing'].includes(order.status)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Order must be pending or preparing',
+        });
+    }
+
+    if (order.driver) {
+        return res.status(400).json({
+            success: false,
+            error: 'This order already has a driver',
+        });
+    }
+
+    const driver = await driverModel.findById(driverId);
+
+    if (!driver) {
+        return res.status(404).json({
+            success: false,
+            error: 'Driver not found',
+        });
+    }
+
+    if (!driver.isAvailable) {
+        return res.status(400).json({
+            success: false,
+            error: 'Driver is not available',
+        });
+    }
+
+    order.driver = driver._id;
+    driver.isAvailable = false;
+
+    await order.save();
+    await driver.save();
+
+    await order.populate('driver', 'name phone');
+
+    res.status(200).json({
+        success: true,
+        data: order,
+    });
 };
