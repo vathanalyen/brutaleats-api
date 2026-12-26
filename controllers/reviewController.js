@@ -1,64 +1,17 @@
 // TODO: write the controller functions. See Part 7, endpoints 16-20.
 import mongoose from 'mongoose';
+import { matchedData } from 'express-validator';
 import { reviewModel } from '../models/Review.js';
 import { restaurantModel } from '../models/Restaurant.js';
 
 export const getRestaurantReviews = async (req, res) => {
     const { restaurantId } = req.params;
-    const { rating, sort, page = '1', limit = '10' } = req.query;
-
-    if (!mongoose.isValidObjectId(restaurantId)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid restaurant ID',
-        });
-    }
-
-    const filter = { restaurant: restaurantId };
-
-    if (rating !== undefined) {
-        const ratingNum = Number(rating);
-        if (!Number.isInteger(ratingNum) || ratingNum < 1 || ratingNum > 5) {
-            return res.status(400).json({
-                success: false,
-                error: 'Rating must be from 1 to 5',
-            });
-        }
-        filter.rating = ratingNum;
-    }
-
-    const sortOptions = {
-        rating: { rating: 1 },
-        '-rating': { rating: -1 },
-    };
-
-    let sortBy = { createdAt: -1 };
-    if (sort !== undefined) {
-        if (!sortOptions[sort]) {
-            return res.status(400).json({
-                success: false,
-                error: 'Invalid sort option',
-            });
-        }
-        sortBy = sortOptions[sort];
-    }
-
-    const pageNum = Number(page);
-    const limitNum = Number(limit);
-
-    if (!Number.isInteger(pageNum) || pageNum < 1) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid page number',
-        });
-    }
-
-    if (!Number.isInteger(limitNum) || limitNum < 1 || limitNum > 100) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid limit number',
-        });
-    }
+    const {
+        rating,
+        sort,
+        page = 1,
+        limit = 10,
+    } = matchedData(req, { locations: ['query'] });
 
     const existingRestaurant = await restaurantModel.findById(restaurantId);
     if (!existingRestaurant) {
@@ -68,10 +21,23 @@ export const getRestaurantReviews = async (req, res) => {
         });
     }
 
+    const filter = { restaurant: restaurantId };
+
+    if (rating !== undefined) {
+        filter.rating = Number(rating);
+    }
+
+    const sortOptions = {
+        rating: { rating: 1 },
+        '-rating': { rating: -1 },
+    };
+
+    const sortBy = sort ? sortOptions[sort] : { createdAt: -1 };
+
     const result = await reviewModel.paginate(filter, {
-        page: pageNum,
-        limit: limitNum,
-        sort: sortBy,
+        page: Number(page),
+        limit: Number(limit),
+        sort: sortBy
     });
 
     res.status(200).json({
@@ -107,14 +73,7 @@ export const recalculateRestaurantRating = async (restaurantId) => {
 
 export const createReview = async (req, res) => {
     const { restaurantId } = req.params;
-    const { customerName, rating, comment } = req.body ?? {};
-
-    if (!mongoose.isValidObjectId(restaurantId)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid restaurant ID',
-        });
-    }
+    const { customerName, rating, comment } = matchedData(req, { locations: ['body'] });
 
     const existingRestaurant = await restaurantModel.findById(restaurantId);
     if (!existingRestaurant) {
@@ -124,23 +83,12 @@ export const createReview = async (req, res) => {
         });
     }
 
-    let review;
-    try {
-        review = await reviewModel.create({
-            restaurant: restaurantId,
-            customerName,
-            rating,
-            comment,
-        });
-    } catch (err) {
-        if (err.name === 'ValidationError') {
-            return res.status(400).json({
-                success: false,
-                error: err.message,
-            });
-        }
-        throw err;
-    }
+    const review = await reviewModel.create({
+        restaurant: restaurantId,
+        customerName,
+        rating,
+        comment,
+    });
 
     await recalculateRestaurantRating(restaurantId);
 
@@ -153,21 +101,14 @@ export const createReview = async (req, res) => {
 export const getReviewByID = async (req, res) => {
     const { id } = req.params;
 
-    if (!mongoose.isValidObjectId(id)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid id',
-        });
-    }
-
     const review = await reviewModel
         .findById(id)
-        .populate('restaurant', 'name');
+        .populate('restaurant', 'name')
 
     if (!review) {
         return res.status(404).json({
             success: false,
-            error: 'Review not found',
+            error: 'Review not found'
         });
     }
 
@@ -179,17 +120,10 @@ export const getReviewByID = async (req, res) => {
 
 export const updateReview = async (req, res) => {
     const { id } = req.params;
-    const { rating, comment } = req.body ?? {};
-
-    if (!mongoose.isValidObjectId(id)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid id',
-        });
-    }
+    const { rating, comment } = matchedData(req, { locations: ['body'] });
 
     const review = await reviewModel.findById(id);
-    
+
     if (!review) {
         return res.status(404).json({
             success: false,
@@ -205,19 +139,11 @@ export const updateReview = async (req, res) => {
         review.comment = comment;
     }
 
-    try {
-        await review.save();
-    } catch (err) {
-        if (err.name === 'ValidationError') {
-            return res.status(400).json({
-                success: false,
-                error: err.message,
-            });
-        }
-        throw err;
-    }
+    await review.save();
 
-    await recalculateRestaurantRating(review.restaurant);
+    if (rating !== undefined) {
+        await recalculateRestaurantRating(review.restaurant);
+    }
 
     res.status(200).json({
         success: true,
@@ -228,19 +154,12 @@ export const updateReview = async (req, res) => {
 export const deleteReview = async (req, res) => {
     const { id } = req.params;
 
-    if (!mongoose.isValidObjectId(id)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid id',
-        });
-    }
-
     const review = await reviewModel.findByIdAndDelete(id);
 
     if (!review) {
         return res.status(404).json({
             success: false,
-            error: 'Review not found',
+            error: 'Review not found'
         });
     }
 

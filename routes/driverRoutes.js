@@ -5,7 +5,7 @@ import {
     createDriver,
     updateDriver,
     deleteDriver,
- } from '../controllers/driverController.js';
+} from '../controllers/driverController.js';
 import {
     paginationValidator,
     objectIDParamValidator,
@@ -17,9 +17,34 @@ import {
 
 const driverRouter = express.Router();
 
-driverRouter.get('/', paginationValidator, getDriversValidator, handleValidationErrors, getAllDrivers);
-driverRouter.post('/', createDriverValidator, handleValidationErrors, createDriver);
-driverRouter.patch('/:id', objectIDParamValidator(), updateDriverValidator, handleValidationErrors, updateDriver);
-driverRouter.delete('/:id', objectIDParamValidator(), handleValidationErrors, deleteDriver);
+driverRouter.get(
+    '/',
+    paginationValidator,
+    getDriversValidator,
+    handleValidationErrors,
+    getAllDrivers
+);
+
+driverRouter.post(
+    '/',
+    createDriverValidator,
+    handleValidationErrors,
+    createDriver
+);
+
+driverRouter.patch(
+    '/:id',
+    objectIDParamValidator(),
+    updateDriverValidator,
+    handleValidationErrors,
+    updateDriver
+);
+
+driverRouter.delete(
+    '/:id',
+    objectIDParamValidator(),
+    handleValidationErrors,
+    deleteDriver
+);
 
 export default driverRouter;

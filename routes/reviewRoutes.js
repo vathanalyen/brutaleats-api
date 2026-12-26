@@ -7,16 +7,56 @@ import {
     updateReview,
     deleteReview,
 } from '../controllers/reviewController.js';
+import {
+    createReviewValidator,
+    getRestaurantReviewsValidator,
+    handleValidationErrors,
+    objectIDParamValidator,
+    paginationValidator,
+    updateReviewValidator
+} from '../middleware/validator.js';
 
 const reviewRouter = express.Router({ mergeParams: true });
 
-reviewRouter.get('/', getRestaurantReviews);
-reviewRouter.post('/', createReview);
+reviewRouter.get(
+    '/',
+    objectIDParamValidator('restaurantId'),
+    paginationValidator,
+    getRestaurantReviewsValidator,
+    handleValidationErrors,
+    getRestaurantReviews
+);
+
+reviewRouter.post(
+    '/',
+    objectIDParamValidator('restaurantId'),
+    createReviewValidator,
+    handleValidationErrors,
+    createReview
+);
 
 export const standaloneReviewRouter = express.Router();
 
-standaloneReviewRouter.get('/:id', getReviewByID);
-standaloneReviewRouter.patch('/:id', updateReview);
-standaloneReviewRouter.delete('/:id', deleteReview);
+standaloneReviewRouter.get(
+    '/:id',
+    objectIDParamValidator(),
+    handleValidationErrors,
+    getReviewByID
+);
+
+standaloneReviewRouter.patch(
+    '/:id',
+    objectIDParamValidator(),
+    updateReviewValidator,
+    handleValidationErrors,
+    updateReview
+);
+
+standaloneReviewRouter.delete(
+    '/:id',
+    objectIDParamValidator(),
+    handleValidationErrors,
+    deleteReview
+);
 
 export default reviewRouter;

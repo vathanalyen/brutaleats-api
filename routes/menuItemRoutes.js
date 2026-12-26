@@ -7,13 +7,52 @@ import {
     updateMenuItem,
     deleteMenuItem,
 } from '../controllers/menuItemController.js';
+import {
+    createMenuItemValidator,
+    getMenuItemsValidator,
+    handleValidationErrors,
+    objectIDParamValidator,
+    paginationValidator,
+    updateMenuItemValidator
+} from '../middleware/validator.js';
 
 const menuItemRouter = express.Router();
 
-menuItemRouter.get('/', getAllMenuItems);
-menuItemRouter.get('/:id', getMenuItemByID);
-menuItemRouter.post('/', createMenuItem);
-menuItemRouter.patch('/:id', updateMenuItem);
-menuItemRouter.delete('/:id', deleteMenuItem);
+menuItemRouter.get(
+    '/',
+    paginationValidator,
+    getMenuItemsValidator,
+    handleValidationErrors,
+    getAllMenuItems
+);
+
+menuItemRouter.get(
+    '/:id',
+    objectIDParamValidator(),
+    handleValidationErrors,
+    getMenuItemByID
+);
+
+menuItemRouter.post(
+    '/',
+    createMenuItemValidator,
+    handleValidationErrors,
+    createMenuItem
+);
+
+menuItemRouter.patch(
+    '/:id',
+    objectIDParamValidator(),
+    updateMenuItemValidator,
+    handleValidationErrors,
+    updateMenuItem
+);
+
+menuItemRouter.delete(
+    '/:id',
+    objectIDParamValidator(),
+    handleValidationErrors,
+    deleteMenuItem
+);
 
 export default menuItemRouter;

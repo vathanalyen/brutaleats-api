@@ -29,4 +29,4 @@ const driverSchema = mongoose.Schema({
 
 driverSchema.plugin(mongoosePaginate);
 
-export const driverModel = mongoose.model('Driver', driverSchema)
+export const driverModel = mongoose.model('Driver', driverSchema);
