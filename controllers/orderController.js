@@ -3,30 +3,11 @@ import mongoose, { syncIndexes } from 'mongoose';
 import { orderModel } from '../models/Order.js';
 import { restaurantModel } from '../models/Restaurant.js';
 import { menuItemModel } from '../models/MenuItem.js';
+import { matchedData } from 'express-validator';
+import { driverModel } from '../models/Driver.js';
 
 export const createOrder = async (req, res) => {
-    const { customerName, customerPhone, restaurant, items } = req.body ?? {};
-
-    if (!customerName || !customerPhone || !restaurant) {
-        return res.status(400).json({
-            success: false,
-            error: 'customerName, customerPhone, and restaurant are required',
-        });
-    }
-
-    if (!mongoose.isValidObjectId(restaurant)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid restaurant ID',
-        });
-    }
-
-    if (!Array.isArray(items) || items.length === 0) {
-        return res.status(400).json({
-            success: false,
-            error: 'Order needs at least one item',
-        });
-    }
+    const { customerName, customerPhone, restaurant, items } = matchedData(req, { locations: ['body'] });
 
     const existingRestaurant = await restaurantModel.findById(restaurant);
 
@@ -47,23 +28,7 @@ export const createOrder = async (req, res) => {
     const orderItems = [];
     let sum = 0;
 
-    for (const item of items) {
-        const { menuItem, quantity } = item ?? {};
-
-        if (!mongoose.isValidObjectId(menuItem)) {
-            return res.status(400).json({
-                success: false,
-                error: 'Invalid menu item ID',
-            });
-        }
-
-        if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1) {
-            return res.status(400).json({
-                success: false,
-                error: 'Quantity must be a whole number of at least 1',
-            });
-        }
-
+    for (const { menuItem, quantity } of items) {
         const dbItem = await menuItemModel.findById(menuItem);
 
         if (!dbItem) {
@@ -115,50 +80,26 @@ export const createOrder = async (req, res) => {
 };
 
 export const getAllOrders = async (req, res) => {
-    const { status, customerPhone, restaurant, page = '1', limit = '10' } = req.query;
+    const {
+        status,
+        customerPhone,
+        restaurant,
+        page = 1,
+        limit = 10,
+    } = matchedData(req, { locations: ['query'] });
 
     const filter = {};
 
-    const validStatuses = ['pending', 'preparing', 'delivered', 'cancelled'];
-    if (status !== undefined) {
-        if (!validStatuses.includes(status)) {
-            return res.status(400).json({
-                success: false,
-                error: 'Invalid status',
-            });
-        }
+    if (status) {
         filter.status = status;
     }
 
-    if (customerPhone !== undefined) {
+    if (customerPhone) {
         filter.customerPhone = customerPhone;
     }
 
-    if (restaurant !== undefined) {
-        if (!mongoose.isValidObjectId(restaurant)) {
-            return res.status(400).json({
-                success: false,
-                error: 'Invalid restaurant ID',
-            });
-        }
+    if (restaurant) {
         filter.restaurant = restaurant;
-    }
-
-    const pageNum = Number(page);
-    const limitNum = Number(limit);
-
-    if (!Number.isInteger(pageNum) || pageNum < 1) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid page number',
-        });
-    }
-
-    if (!Number.isInteger(limitNum) || limitNum < 1 || limitNum > 100) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid limit number',
-        });
     }
 
     const populate = [{ path: 'restaurant', select: 'name phone' }];
@@ -167,8 +108,8 @@ export const getAllOrders = async (req, res) => {
     }
 
     const result = await orderModel.paginate(filter, {
-        page: pageNum,
-        limit: limitNum,
+        page: Number(page),
+        limit: Number(limit),
         sort: { createdAt: -1 },
         populate,
     });
@@ -189,13 +130,6 @@ export const getAllOrders = async (req, res) => {
 
 export const getOrderByID = async (req, res) => {
     const { id } = req.params;
-
-    if (!mongoose.isValidObjectId(id)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid id',
-        });
-    }
 
     let query = orderModel
         .findById(id)
@@ -222,22 +156,7 @@ export const getOrderByID = async (req, res) => {
 
 export const updateOrderStatus = async (req, res) => {
     const { id } = req.params;
-    const { status } = req.body ?? {};
-
-    if (!mongoose.isValidObjectId(id)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid id',
-        });
-    }
-
-    const validStatuses = ['pending', 'preparing', 'delivered', 'cancelled'];
-    if (!status || !validStatuses.includes(status)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid status',
-        });
-    }
+    const { status } = matchedData(req, { locations: ['body'] });
 
     const order = await orderModel.findById(id);
 
@@ -248,14 +167,14 @@ export const updateOrderStatus = async (req, res) => {
         });
     }
 
-    const allowedTransitions = {
+    const allowedTransition = {
         pending: ['preparing', 'cancelled'],
         preparing: ['delivered', 'cancelled'],
         delivered: [],
         cancelled: [],
     };
 
-    if (!allowedTransitions[order.status].includes(status)) {
+    if (!allowedTransition[order.status].includes(status)) {
         return res.status(400).json({
             success: false,
             error: `Cannot change status from ${order.status} to ${status}`,
@@ -275,21 +194,14 @@ export const updateOrderStatus = async (req, res) => {
         success: true,
         data: order,
     });
-}
+};
 
 export const deleteOrder = async (req, res) => {
     const { id } = req.params;
 
-    if (!mongoose.isValidObjectId(id)) {
-        return res.status(400).json({
-            success: false,
-            error: 'Invalid id',
-        });
-    }
-
     const order = await orderModel.findById(id);
 
-    if (!order) {
+    if(!order) {
         return res.status(404).json({
             success: false,
             error: 'Order not found',
@@ -312,4 +224,61 @@ export const deleteOrder = async (req, res) => {
     await order.deleteOne();
 
     res.status(204).send();
+};
+
+export const assignDriver = async (req, res) => {
+    const { id } = req.params;
+    const { driver: driverId } = matchedData(req, { locations: ['body'] });
+
+    const order = await orderModel.findById(id);
+
+    if (!order) {
+        return res.status(404).json({
+            success: false,
+            error: 'Order not found',
+        });
+    }
+
+    if (!['pending', 'preparing'].includes(order.status)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Order must be pending or preparing',
+        });
+    }
+
+    if (order.driver) {
+        return res.status(400).json({
+            success: false,
+            error: 'This order already has a driver',
+        });
+    }
+
+    const driver = await driverModel.findById(driverId);
+
+    if (!driver) {
+        return res.status(404).json({
+            success: false,
+            error: 'Driver not found',
+        });
+    }
+
+    if (!driver.isAvailable) {
+        return res.status(400).json({
+            success: false,
+            error: 'Driver is not available',
+        });
+    }
+
+    order.driver = driver._id;
+    driver.isAvailable = false;
+
+    await order.save();
+    await driver.save();
+
+    await order.populate('driver', 'name phone');
+
+    res.status(200).json({
+        success: true,
+        data: order,
+    });
 };
