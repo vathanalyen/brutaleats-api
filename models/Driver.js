@@ -1,6 +1,7 @@
 // TODO: write the schema and model for Driver.
 // See Part 2 (Data models) on the assignment page.
-import mongoose from 'monggose';
+import mongoose from 'mongoose';
+import mongoosePaginate from 'mongoose-paginate-v2';
 
 const driverSchema = mongoose.Schema({
     name: {
@@ -25,5 +26,7 @@ const driverSchema = mongoose.Schema({
 }, {
     timestamps: true
 })
+
+driverSchema.plugin(mongoosePaginate);
 
 export const driverModel = mongoose.model('Driver', driverSchema)

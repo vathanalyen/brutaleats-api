@@ -6,7 +6,9 @@ import {
     getOrderByID,
     updateOrderStatus,
     deleteOrder,
+    assignDriver,
 } from '../controllers/orderController.js';
+import { assignDriverValidator, handleValidationErrors, objectIDParamValidator } from '../middleware/validator.js';
 
 const orderRouter = express.Router();
 
@@ -15,5 +17,7 @@ orderRouter.get('/', getAllOrders);
 orderRouter.get('/:id', getOrderByID);
 orderRouter.patch('/:id/status', updateOrderStatus);
 orderRouter.delete('/:id', deleteOrder);
+
+orderRouter.patch('/:id/driver', objectIDParamValidator(), assignDriverValidator, handleValidationErrors, assignDriver);
 
 export default orderRouter;

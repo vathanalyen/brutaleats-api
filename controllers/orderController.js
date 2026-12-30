@@ -3,6 +3,8 @@ import mongoose, { syncIndexes } from 'mongoose';
 import { orderModel } from '../models/Order.js';
 import { restaurantModel } from '../models/Restaurant.js';
 import { menuItemModel } from '../models/MenuItem.js';
+import { matchedData } from 'express-validator';
+import { driverModel } from '../models/Driver.js';
 
 export const createOrder = async (req, res) => {
     const { customerName, customerPhone, restaurant, items } = req.body ?? {};
@@ -161,36 +163,28 @@ export const getAllOrders = async (req, res) => {
         });
     }
 
-    const skip = (pageNum - 1) * limitNum;
-
-    let query = orderModel
-        .find(filter)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limitNum)
-        .populate('restaurant', 'name phone');
-
+    const populate = [{ path: 'restaurant', select: 'name phone' }];
     if (mongoose.models.Driver) {
-        query = query.populate('driver', 'name phone');
+        populate.push({ path: 'driver', select: 'name phone' });
     }
 
-    const [orders, total] = await Promise.all([
-        query,
-        orderModel.countDocuments(filter),
-    ]);
-
-    const totalPages = Math.ceil(total / limitNum);
+    const result = await orderModel.paginate(filter, {
+        page: pageNum,
+        limit: limitNum,
+        sort: { createdAt: -1 },
+        populate,
+    });
 
     res.status(200).json({
         success: true,
-        data: orders,
+        data: result.docs,
         pagination: {
-            page: pageNum,
-            limit: limitNum,
-            total,
-            totalPages,
-            hasNextPage: pageNum < totalPages,
-            hasPrevPage: pageNum > 1,
+            page: result.page,
+            limit: result.limit,
+            total: result.totalDocs,
+            totalPages: result.totalPages,
+            hasNextPage: result.hasNextPage,
+            hasPrevPage: result.hasPrevPage,
         },
     });
 };
@@ -320,4 +314,62 @@ export const deleteOrder = async (req, res) => {
     await order.deleteOne();
 
     res.status(204).send();
+};
+
+
+export const assignDriver = async (req, res) => {
+    const { id } = req.params;
+    const { driver: driverId } = matchedData(req, { locations: ['body'] });
+
+    const order = await orderModel.findById(id);
+
+    if (!order) {
+        return res.status(404).json({
+            success: false,
+            error: 'Order not found',
+        });
+    }
+
+    if (!['pending', 'preparing'].includes(order.status)) {
+        return res.status(400).json({
+            success: false,
+            error: 'Order must be pending or preparing',
+        });
+    }
+
+    if (order.driver) {
+        return res.status(400).json({
+            success: false,
+            error: 'This order already has a driver',
+        });
+    }
+
+    const driver = await driverModel.findById(driverId);
+
+    if (!driver) {
+        return res.status(404).json({
+            success: false,
+            error: 'Driver not found',
+        });
+    }
+
+    if (!driver.isAvailable) {
+        return res.status(400).json({
+            success: false,
+            error: 'Driver is not available',
+        });
+    }
+
+    order.driver = driver._id;
+    driver.isAvailable = false;
+
+    await order.save();
+    await driver.save();
+
+    await order.populate('driver', 'name phone');
+
+    res.status(200).json({
+        success: true,
+        data: order,
+    });
 };
