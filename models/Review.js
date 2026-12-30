@@ -30,4 +30,4 @@ const reviewSchema = new mongoose.Schema({
 
 reviewSchema.plugin(mongoosePaginate);
 
-export const reviewModel = mongoose.model('Review', reviewSchema)
+export const reviewModel = mongoose.model('Review', reviewSchema);

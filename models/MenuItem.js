@@ -32,4 +32,4 @@ const menuItemSchema = new mongoose.Schema({
 
 menuItemSchema.plugin(mongoosePaginate);
 
-export const menuItemModel = mongoose.model('MenuItem', menuItemSchema)
+export const menuItemModel = mongoose.model('MenuItem', menuItemSchema);

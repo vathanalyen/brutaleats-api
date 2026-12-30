@@ -1,18 +1,58 @@
 // TODO: create the router. See Part 4, endpoints 1-5.
-import express from 'express'
+import express from 'express';
 import {
-    getAllRestaurants, getRestaurantByID, createRestaurant, updateRestaurant, deleteRestaurant,
-} from '../controllers/restaurantController.js'
+    paginationValidator,
+    getRestaurantsValidator,
+    handleValidationErrors,
+    objectIDParamValidator,
+    createRestaurantValidator,
+    updateRestaurantValidator,
+} from '../middleware/validator.js';
+import {
+    getAllRestaurants,
+    getRestaurantByID,
+    createRestaurant,
+    updateRestaurant,
+    deleteRestaurant,
+} from '../controllers/restaurantController.js';
 
-const restaurantRouter = express.Router()
+const restaurantRouter = express.Router();
 
-// Restaurants: /api/restaurants
-// Get list accept
+restaurantRouter.get(
+    '/',
+    paginationValidator,
+    getRestaurantsValidator,
+    handleValidationErrors,
+    getAllRestaurants
+);
 
-restaurantRouter.get('/', getAllRestaurants)
-restaurantRouter.get('/:id', getRestaurantByID)
-restaurantRouter.post('/', createRestaurant)
-restaurantRouter.put('/:id', updateRestaurant)
-restaurantRouter.delete('/:id', deleteRestaurant)
+restaurantRouter.get(
+    '/:id',
+    objectIDParamValidator(),
+    handleValidationErrors,
+    getRestaurantByID
+);
 
-export default restaurantRouter
+restaurantRouter.post(
+    '/',
+    createRestaurantValidator,
+    handleValidationErrors,
+    createRestaurant
+);
+
+restaurantRouter.put(
+    '/:id',
+    objectIDParamValidator(),
+    updateRestaurantValidator,
+    handleValidationErrors,
+    updateRestaurant
+);
+
+restaurantRouter.delete(
+    '/:id',
+    objectIDParamValidator(),
+    handleValidationErrors,
+    deleteRestaurant
+);
+
+export default restaurantRouter;
